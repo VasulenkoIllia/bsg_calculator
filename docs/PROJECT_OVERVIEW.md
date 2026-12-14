@@ -755,7 +755,8 @@ npm run typecheck:server
 - **CI** (`.github/workflows/ci.yml`): один job на Node 22 —
   `typecheck → lint → test → build`. ⚠️ **CI НЕ запускає `test:server` і
   `typecheck:server`** (немає живого Postgres) — ганяйте їх локально перед
-  пушем змін бекенду.
+  пушем змін бекенду. Крок `npm ci` іде з `PUPPETEER_SKIP_DOWNLOAD=true`: жоден
+  тест `npm test` Puppeteer не запускає, тож Chrome for Testing не качається.
 
 ---
 
@@ -775,6 +776,19 @@ npm run typecheck:server
   `src/`, tsconfig'и та зібраний SPA у `/srv/spa`. Працює як **non-root `node`**.
   `EXPOSE 8080`, `HEALTHCHECK curl /health`, `CMD tsx server/index.ts`.
   **Сервер у проді не компілюється в JS — `tsx` виконує TypeScript напряму.**
+
+**Sandbox Chromium у проді вимкнений.** Образ працює як non-root `node` і має
+`chromium-sandbox`, але прод-контейнеру не дозволено створити namespaces: запуск
+без прапорця падає з `Failed to move to new namespace ... Operation not
+permitted` (перевірено на прод-контейнері 2026-12-15). `docker-compose.yml`
+лишає стандартні capabilities і seccomp Docker, які зазвичай це забороняють,
+тож на інших Docker-хостах чекайте того самого. Тому прод працює з
+`PUPPETEER_NO_SANDBOX=true` (у шаблоні `.env.production.example` стоїть `false`,
+при деплої міняйте): `browser-pool.ts` додає `--no-sandbox
+--disable-setuid-sandbox` і на кожному запуску браузера пише WARN (pino level 40,
+`[pdf] PUPPETEER_NO_SANDBOX=true ...`). Браузер стартує ліниво, тож перший WARN
+з'являється з першим рендером PDF, а не при старті. У проді цей WARN очікуваний.
+Деталі: [deployment.md](deployment.md) §1, §4.2 і §7.
 
 **`docker/entrypoint.sh`:** (1) чекає на Postgres через `nc -z` (до 60с);
 (2) `tsx server/db/migrate.ts` (ідемпотентні міграції під advisory-lock);
@@ -825,7 +839,7 @@ Puppeteer → злити пул БД (форс-вихід за 10с).
 | CRM (monday.com) | `CRM_PROVIDER` (**задавайте `monday` явно** — дефолт у коді `hubspot`), `MONDAY_API_TOKEN`, `MONDAY_WEBHOOK_SECRET`, `MONDAY_API_BASE_URL` (`https://api.monday.com/v2`), `MONDAY_API_VERSION` (`2026-07`), `MONDAY_BOARD_COMPANIES` / `_AGENTS` / `_DEALS` (дефолти — реальні дошки), `MONDAY_BACKFILL_INTERVAL_HOURS` (24; `0` — вимкнено), `MONDAY_BACKFILL_FIRST_DELAY_MINUTES` (15) |
 | CRM — легасі-назви, діють і з monday | `HUBSPOT_SYNC_TTL_SECONDS` (300 — TTL-оновлення рядків), `AUTO_SYNC_TO_HUBSPOT` (авто-публікація нотаток в активну CRM; у проді `true`, дефолт у коді `false`) |
 | HubSpot (неактивний) | `HUBSPOT_API_TOKEN`, `HUBSPOT_API_BASE_URL`, `HUBSPOT_DEAL_PIPELINE_ID`, `HUBSPOT_WEBHOOK_SECRET`, `HUBSPOT_COMPANY_TYPE_FILTER`, `HUBSPOT_BACKFILL_PAGE_SIZE`, `HUBSPOT_AUTO_BACKFILL` — при `CRM_PROVIDER=monday` не потрібні |
-| PDF / Puppeteer | `PUPPETEER_EXECUTABLE_PATH`, `PUPPETEER_HEADLESS`, `PDF_RENDER_TIMEOUT_MS` (30000), `PUPPETEER_RENDERS_PER_BROWSER` (1000), `PUPPETEER_BROWSER_TTL_MS` (86400000), `PUPPETEER_NO_SANDBOX` |
+| PDF / Puppeteer | `PUPPETEER_EXECUTABLE_PATH`, `PUPPETEER_HEADLESS`, `PDF_RENDER_TIMEOUT_MS` (30000), `PUPPETEER_RENDERS_PER_BROWSER` (1000), `PUPPETEER_BROWSER_TTL_MS` (86400000), `PUPPETEER_NO_SANDBOX` (дефолт у коді `false`; **у проді `true`**, див. §13) |
 | Numbering | `DOCUMENT_NUMBER_START` (7100001) |
 | SPA / інше | `SPA_DIST_DIR`, `BOOTSTRAP_SUPER_ADMIN_EMAIL`, `LOG_LEVEL`, `LOG_HTTP_REQUESTS` |
 

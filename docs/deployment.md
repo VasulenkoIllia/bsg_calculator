@@ -34,7 +34,7 @@
 - One container for FE+BE (no nginx — Express serves the SPA directly).
 - Postgres is a sibling container; only the `app` reaches it via the internal Docker network.
 - Migrations run inside the entrypoint script BEFORE the API listens; Drizzle's per-migration hash gates idempotency.
-- The container runs as the non-root `node` user so Chromium can engage its built-in sandbox (no `--no-sandbox` flag).
+- The container runs as the non-root `node` user and the image installs `chromium-sandbox`, but production runs Chromium **without** its sandbox. The production container is not allowed to create the namespaces the sandbox needs: a launch without the flag fails with `Failed to move to new namespace ... Operation not permitted` (checked on the production container on 2026-12-15). `docker-compose.yml` keeps Docker's default capabilities and seccomp profile (no `cap_add`, no `security_opt`), which normally forbid this, so expect the same on other Docker hosts. Production therefore sets `PUPPETEER_NO_SANDBOX=true`, which adds `--no-sandbox --disable-setuid-sandbox` to the launch flags. The app logs this as a WARN (pino level 40, message starting `[pdf] PUPPETEER_NO_SANDBOX=true`) every time it launches a browser; the browser starts lazily, so the first WARN comes with the first PDF render after a start, not at boot. In production that warning is expected. The trade-off is described in `server/modules/pdf/browser-pool.ts` (its comments still present the flag as a rare escape hatch). See §7 "Chromium fails to launch".
 
 > **Check against the host (2026-09).** This diagram and §3 describe the Traefik setup in the repository's `docker-compose.yml`. The production host keeps its own `docker-compose.yml`, which deploys never overwrite, and it also runs an unrelated reverse-proxy stack (see the `docker compose down` warning in §6.1). §1 and §3 may therefore not match the host; reconcile them before relying on them.
 
@@ -119,6 +119,8 @@ openssl rand -hex 24
 | `APP_PUBLIC_URL` | `https://${APP_DOMAIN}` |
 
 Keep the other monday values from the template: `MONDAY_API_BASE_URL` must be exactly `https://api.monday.com/v2` in production, `MONDAY_API_VERSION=2026-07`, and the three `MONDAY_BOARD_*` ids (the defaults are the real boards) must differ. Two legacy-named variables are still used by monday and stay as in the template: `AUTO_SYNC_TO_HUBSPOT=true` (auto-posts notes to the active CRM; the code default is `false`) and `HUBSPOT_SYNC_TTL_SECONDS` (TTL refresh, default 300). HubSpot-only variables are not needed — see the retired HubSpot block in `.env.production.example`.
+
+Change one value the template sets to `false`: `PUPPETEER_NO_SANDBOX=true`. Production needs it, otherwise every PDF render fails (see §1 and §7 "Chromium fails to launch"). Keep `false` only on a host where you have seen Chromium start with its sandbox.
 
 The `.env` file is **never committed**. Keep a copy outside the repo (1Password / Bitwarden / sealed-secret) so you can rebuild a host from scratch.
 
@@ -379,6 +381,8 @@ Tail logs: `docker compose logs --tail=200 app`. Most common causes:
 
 ### Chromium fails to launch (PDF render 500's)
 The base image has Chromium pre-installed. If you customised the image, ensure `chromium` + `chromium-sandbox` + `fonts-liberation` packages are present.
+
+If the app log shows `Failed to move to new namespace ... Operation not permitted` (or `SUID sandbox helper binary was found, but is not configured correctly`), the host does not allow Chromium's sandbox. Set `PUPPETEER_NO_SANDBOX=true` in `.env` and run `docker compose up -d --no-deps app` (the restart picks up the new env). This is the production setting (§1). The browser starts lazily, so render one PDF to check the fix: that render succeeds and logs the WARN `[pdf] PUPPETEER_NO_SANDBOX=true ...` (and so does every later browser launch); the WARN is expected, not an error. Leave the flag in place: with `false` on this host every PDF render fails.
 
 ### PDF renders show blank pages
 Check `/dev/shm` size:
