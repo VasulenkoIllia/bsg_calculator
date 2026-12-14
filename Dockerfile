@@ -21,7 +21,9 @@ FROM node:22-alpine AS spa-build
 WORKDIR /app
 
 # Install full deps for the build (we need devDependencies for Vite,
-# TypeScript, Tailwind, PostCSS).
+# TypeScript, Tailwind, PostCSS). This stage never renders a PDF, so
+# skip the Chrome download in puppeteer's postinstall.
+ENV PUPPETEER_SKIP_DOWNLOAD=true
 COPY package.json package-lock.json ./
 RUN npm ci
 
@@ -72,9 +74,11 @@ RUN apt-get update \
 # Sprint 7.4 (audit) — without this the entrypoint crashed with
 # `sh: nc: not found` BEFORE migrations could even run.
 
-# Tell Puppeteer to use the system Chromium rather than the bundled
-# one (avoids re-downloading + matches the version we just apt-installed).
-ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
+# Tell Puppeteer to use the system Chromium rather than a downloaded
+# Chrome for Testing (matches the version we just apt-installed).
+# Puppeteer 26 reads PUPPETEER_SKIP_DOWNLOAD; the older
+# PUPPETEER_SKIP_CHROMIUM_DOWNLOAD name is ignored.
+ENV PUPPETEER_SKIP_DOWNLOAD=true \
     PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
 
 WORKDIR /app

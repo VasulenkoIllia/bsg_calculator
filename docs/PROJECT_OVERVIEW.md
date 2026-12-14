@@ -764,8 +764,13 @@ npm run typecheck:server
 **Один контейнер** (`Dockerfile`, мультистейдж), що хостить SPA + API + Chromium:
 
 - *Stage `spa-build`* (`node:22-alpine`): `npm ci`, `npm run build` → `/app/dist`.
+  `PUPPETEER_SKIP_DOWNLOAD=true`, щоб postinstall Puppeteer не качав Chrome for
+  Testing (ця стадія PDF не рендерить).
 - *Stage `runtime`* (`node:22-bookworm-slim`): ставить `chromium` +
-  `chromium-sandbox`, шрифти, `tini`, `curl`, `netcat`. `npm ci --omit=dev`
+  `chromium-sandbox`, шрифти, `tini`, `curl`, `netcat`. Env:
+  `PUPPETEER_SKIP_DOWNLOAD=true` і `PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium`
+  (Puppeteer бере системний Chromium із Debian). Стару назву
+  `PUPPETEER_SKIP_CHROMIUM_DOWNLOAD` Puppeteer 26 ігнорує. `npm ci --omit=dev`
   (`tsx` виживає, бо він runtime-залежність). Копіює `server/`, `scripts/`,
   `src/`, tsconfig'и та зібраний SPA у `/srv/spa`. Працює як **non-root `node`**.
   `EXPOSE 8080`, `HEALTHCHECK curl /health`, `CMD tsx server/index.ts`.
