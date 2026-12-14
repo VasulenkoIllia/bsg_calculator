@@ -46,11 +46,13 @@ API, і зібраний фронтенд (SPA). У режимі розробк�
 **Бекенд (API):**
 - Express **4** + `helmet` (безпека заголовків) + `express-rate-limit` **7**
 - Drizzle ORM **0.45** + `pg` (PostgreSQL)
-- `jsonwebtoken` **9** (JWT), `bcrypt` **5** (хеш паролів), `otplib` **12** +
+- `jsonwebtoken` **9** (JWT), `bcrypt` **6** (хеш паролів), `otplib` **12** +
   `qrcode` (TOTP 2FA)
-- `puppeteer` **24** (рендер PDF через headless Chromium)
+- `puppeteer` **26** (рендер PDF через headless Chromium; потребує Node 22.12+)
 - `pino` + `pino-http` (структуровані логи)
-- `zod` **3** (валідація вводу й контракт env)
+- `zod` **4** (валідація вводу й контракт env). UUID-поля перевіряються через
+  `z.guid()`: строгий `z.uuid()` у zod 4 відхиляє не-RFC id, які zod 3 приймав.
+  У SPA `src/shared/zodConfig.ts` вмикає `jitless`, бо CSP без `unsafe-eval`.
 - `tsx` **4** — **у залежностях (не dev)**, бо продакшн запускає TypeScript
   напряму через `tsx`, без окремого кроку компіляції сервера
 
@@ -750,7 +752,7 @@ npm run typecheck:server
   якщо ваш локальний `.env` задає `CRM_PROVIDER=monday`, запускайте `CRM_PROVIDER=hubspot npm run test:server` —
   частина тестів розраховує на дефолт коду (змінна оболонки має пріоритет над
   `.env`).
-- **CI** (`.github/workflows/ci.yml`): один job на Node 20 —
+- **CI** (`.github/workflows/ci.yml`): один job на Node 22 —
   `typecheck → lint → test → build`. ⚠️ **CI НЕ запускає `test:server` і
   `typecheck:server`** (немає живого Postgres) — ганяйте їх локально перед
   пушем змін бекенду.
@@ -761,8 +763,8 @@ npm run typecheck:server
 
 **Один контейнер** (`Dockerfile`, мультистейдж), що хостить SPA + API + Chromium:
 
-- *Stage `spa-build`* (`node:20-alpine`): `npm ci`, `npm run build` → `/app/dist`.
-- *Stage `runtime`* (`node:20-bookworm-slim`): ставить `chromium` +
+- *Stage `spa-build`* (`node:22-alpine`): `npm ci`, `npm run build` → `/app/dist`.
+- *Stage `runtime`* (`node:22-bookworm-slim`): ставить `chromium` +
   `chromium-sandbox`, шрифти, `tini`, `curl`, `netcat`. `npm ci --omit=dev`
   (`tsx` виживає, бо він runtime-залежність). Копіює `server/`, `scripts/`,
   `src/`, tsconfig'и та зібраний SPA у `/srv/spa`. Працює як **non-root `node`**.
@@ -847,7 +849,7 @@ webhook-секрет, базовий URL) у цьому режимі не зас
 
 ## 15. Як запустити локально
 
-Вимоги: **Node 20** (`.nvmrc`), npm, Docker (для Postgres).
+Вимоги: **Node 22.12+** (`.nvmrc`; Puppeteer 26 на старших не працює), npm, Docker (для Postgres).
 
 ```bash
 # 1. Підняти Postgres (127.0.0.1:5433)

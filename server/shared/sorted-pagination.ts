@@ -52,7 +52,7 @@ export function encodeSortedCursor(c: SortedCursor): string {
 }
 
 /**
- * Lazy UUID regex — same shape as Zod's `.uuid()` but inlined so the
+ * Lazy UUID regex — same shape as Zod's `z.guid()` but inlined so the
  * shared-pagination helpers don't pull in Zod. Used to validate
  * cursor.id before it reaches the repository (a non-UUID would
  * produce a Postgres `22P02` and surface as a 500 — Sprint 6.9 N1).

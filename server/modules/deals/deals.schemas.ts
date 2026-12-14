@@ -39,7 +39,7 @@ export type ListDealsQuery = z.infer<typeof listDealsQuerySchema>;
  * before arithmetic. Format guaranteed `"\d+(\.\d{1,2})?"`.
  */
 export const dealPublicSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   hubspotDealId: z.string(),
   hubspotCompanyId: z.string(),
   name: z.string(),

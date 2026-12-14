@@ -28,7 +28,7 @@ export type LoginRequest = z.infer<typeof loginRequestSchema>;
  * as a Zod error rather than silent corruption.
  */
 export const userPublicSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   email: z.string(),
   login: z.string().nullable(),
   displayName: z.string(),

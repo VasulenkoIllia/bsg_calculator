@@ -35,7 +35,7 @@ export const hubspotAssociationsSchema = z
 export const hubspotObjectSchema = z
   .object({
     id: z.string(),
-    properties: z.record(propertyValueSchema),
+    properties: z.record(z.string(), propertyValueSchema),
     createdAt: z.string(),
     updatedAt: z.string(),
     archived: z.boolean().optional(),
@@ -167,7 +167,7 @@ export const hubspotPipelinesResponseSchema = z
                 label: z.string(),
                 displayOrder: z.number(),
                 archived: z.boolean(),
-                metadata: z.record(z.string())
+                metadata: z.record(z.string(), z.string())
               })
               .passthrough()
           )

@@ -14,7 +14,7 @@ import type { Request } from "express";
 import { z } from "zod";
 import { ValidationError } from "./errors";
 
-const uuidSchema = z.string().uuid();
+const uuidSchema = z.guid();
 
 export function parseUuidParam(req: Request, paramName: string): string {
   const raw = req.params[paramName];

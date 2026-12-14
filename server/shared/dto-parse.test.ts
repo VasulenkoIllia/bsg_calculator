@@ -4,7 +4,7 @@ import { parseDtoOrInternalError } from "./dto-parse";
 import { InternalError } from "./errors";
 
 const schema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   name: z.string()
 });
 

@@ -10,7 +10,7 @@ import { z } from "zod";
  * raw token only appears HERE; subsequent reads can't retrieve it.
  */
 export const createResetLinkResponseSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   expiresAt: z.string(),
   link: z.string().url()
 });

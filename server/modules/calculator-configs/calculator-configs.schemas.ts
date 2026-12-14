@@ -12,7 +12,7 @@
  * We DO NOT replicate that snapshot's full Zod schema here — doing so
  * would duplicate ~200 lines of calculator domain types in the backend
  * and create a maintenance trap. Instead we use a permissive structural
- * check (`z.record(z.unknown())`) and rely on the frontend to ship a
+ * check (`z.record(z.string(), z.unknown())`) and rely on the frontend to ship a
  * payload its own types accept. If a malformed shape sneaks through,
  * the calculator hydration will fail loudly on the next load — much
  * easier to debug than a backend Zod failure that doesn't know the
@@ -48,7 +48,7 @@ const payloadSchema = z
  * `title` optional — UI shows an auto-generated placeholder when null.
  */
 export const createCalculatorConfigSchema = z.object({
-  companyId: z.string().uuid({ message: "companyId must be a UUID" }),
+  companyId: z.guid({ message: "companyId must be a UUID" }),
   hubspotDealId: z.string().min(1).max(64).nullable().optional(),
   title: z.string().trim().min(1).max(200).nullable().optional(),
   payload: payloadSchema
@@ -140,7 +140,7 @@ export type DeleteCalculatorConfigRequest = z.infer<typeof deleteCalculatorConfi
  * filter applies; when present, behaviour matches Sprint 3 + 6.4.
  */
 export const listCalculatorConfigsQuerySchema = z.object({
-  companyId: z.string().uuid({ message: "companyId must be a UUID" }).optional(),
+  companyId: z.guid({ message: "companyId must be a UUID" }).optional(),
   hubspotDealId: z.string().min(1).max(64).optional(),
   // Coerce because URL params arrive as strings.
   showAll: z.preprocess(
@@ -204,13 +204,13 @@ export type ListCalculatorConfigsQuery = z.infer<typeof listCalculatorConfigsQue
  * config's title in the SavedStatusBadge, not the company name.
  */
 export const calculatorConfigPublicSchema = z.object({
-  id: z.string().uuid(),
-  companyId: z.string().uuid(),
+  id: z.guid(),
+  companyId: z.guid(),
   companyName: z.string().optional(),
   hubspotDealId: z.string().nullable(),
   title: z.string().nullable(),
   payload: z.unknown(),
-  createdByUserId: z.string().uuid(),
+  createdByUserId: z.guid(),
   createdAt: z.string(),
   updatedAt: z.string(),
   // Phase 9.I — HubSpot sync state mirror of the schema columns. The
@@ -243,7 +243,7 @@ export const calculatorConfigPublicSchema = z.object({
     .object({
       eventType: z.string(),
       createdAt: z.string(),
-      actorUserId: z.string().uuid().nullable(),
+      actorUserId: z.guid().nullable(),
       actorDisplayName: z.string().nullable(),
       actorEmail: z.string().nullable()
     })

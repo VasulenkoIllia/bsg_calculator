@@ -148,7 +148,7 @@ const refreshRequestSchema = z.object({
   // Note: "refresh ALL" is intentionally NOT supported — the
   // backfill script (`npm run hubspot:backfill`) is the right tool
   // for that scenario and runs out-of-band of the request loop.
-  companyIds: z.array(z.string().uuid()).min(1).max(20)
+  companyIds: z.array(z.guid()).min(1).max(20)
 });
 
 /**

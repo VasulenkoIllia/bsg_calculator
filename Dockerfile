@@ -16,7 +16,7 @@
 # ─────────────────────────────────────────────────────────────────
 
 # ─── Stage 1: build the Vite SPA ─────────────────────────────────
-FROM node:20-alpine AS spa-build
+FROM node:22-alpine AS spa-build
 
 WORKDIR /app
 
@@ -42,7 +42,7 @@ RUN npm run build
 # Using the official Puppeteer image variant is the simplest path to
 # Chromium + matching system fonts/libs (libnss3, libatk-bridge,
 # fontconfig, etc). The slim Debian variant is smaller than the full.
-FROM node:20-bookworm-slim AS runtime
+FROM node:22-bookworm-slim AS runtime
 
 # Install Chromium + the libs Puppeteer needs. Pinning the package
 # names from the Debian repo we get a stable Chromium that matches

@@ -53,7 +53,7 @@ an audit/History trail), and a company/deal sync with monday.com, the CRM
 
 ## 2. Run it locally (TL;DR)
 
-Requirements: **Node 20** (`.nvmrc`), npm, Docker (for Postgres).
+Requirements: **Node 22.12+** (`.nvmrc`; Puppeteer 26 does not run on older versions), npm, Docker (for Postgres).
 
 ```bash
 # 1. Start Postgres (localhost:5433, user/pass bsg/bsg_dev_password)

@@ -21,10 +21,10 @@
 import { z } from "zod";
 
 export const publicEventSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   eventType: z.string(),
-  meta: z.record(z.unknown()),
-  actorUserId: z.string().uuid().nullable(),
+  meta: z.record(z.string(), z.unknown()),
+  actorUserId: z.guid().nullable(),
   actorDisplayName: z.string().nullable(),
   actorEmail: z.string().nullable(),
   createdAt: z.string().datetime({ offset: true })

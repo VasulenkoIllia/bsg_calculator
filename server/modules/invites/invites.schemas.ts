@@ -66,14 +66,14 @@ export type AcceptInviteRequest = z.infer<typeof acceptInviteRequestSchema>;
  * either way.
  */
 export const inviteAdminRowSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   role: z.enum(USER_ROLES),
   status: z.enum(["pending", "accepted", "revoked", "expired"]),
   expiresAt: z.string(),
   createdAt: z.string(),
   createdByDisplayName: z.string(),
   createdByEmail: z.string(),
-  acceptedUserId: z.string().uuid().nullable(),
+  acceptedUserId: z.guid().nullable(),
   acceptedUserDisplayName: z.string().nullable(),
   acceptedUserEmail: z.string().nullable()
 });
@@ -88,7 +88,7 @@ export type InviteAdminRow = z.infer<typeof inviteAdminRowSchema>;
  * NOT include the raw token — we sha256-hash at rest.
  */
 export const createInviteResponseSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   role: z.enum(USER_ROLES),
   expiresAt: z.string(),
   /**

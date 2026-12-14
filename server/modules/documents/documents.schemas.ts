@@ -54,9 +54,9 @@ const payloadSchema = z
  *     the full payload directly. Rare; mostly for import scripts.
  */
 export const createDocumentSchema = z.object({
-  companyId: z.string().uuid({ message: "companyId must be a UUID" }),
+  companyId: z.guid({ message: "companyId must be a UUID" }),
   hubspotDealId: z.string().min(1).max(64).nullable().optional(),
-  calculatorConfigId: z.string().uuid().nullable().optional(),
+  calculatorConfigId: z.guid().nullable().optional(),
   scope: documentScopeSchema,
   payload: payloadSchema,
   addendum: z.string().trim().max(8_000).nullable().optional()
@@ -65,13 +65,13 @@ export type CreateDocumentRequest = z.infer<typeof createDocumentSchema>;
 
 // ─── List query ─────────────────────────────────────────────────────
 export const listDocumentsQuerySchema = z.object({
-  companyId: z.string().uuid().optional(),
+  companyId: z.guid().optional(),
   hubspotDealId: z.string().min(1).max(64).optional(),
   // Sprint 6.4: filter documents by their source calculator-config id.
   // Powers the "Documents from this calculator" section on /calc/:id —
   // the operator sees every BSG-XXXXX document derived from a specific
   // calc draft.
-  calculatorConfigId: z.string().uuid().optional(),
+  calculatorConfigId: z.guid().optional(),
   scope: documentScopeSchema.optional(),
   // Substring search on number ("7100024" matches "BSG-7100024").
   q: z.string().trim().min(1).max(64).optional(),
@@ -108,9 +108,9 @@ export type ListDocumentsQuery = z.infer<typeof listDocumentsQuerySchema>;
 
 // ─── Public DTO ─────────────────────────────────────────────────────
 export const documentPublicSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   number: z.string(),
-  companyId: z.string().uuid(),
+  companyId: z.guid(),
   /**
    * Sprint 6.8: surfaced only by the LIST endpoint (JOIN companies).
    * Single-doc fetch (GET /documents/:number) omits it because the
@@ -118,7 +118,7 @@ export const documentPublicSchema = z.object({
    */
   companyName: z.string().optional(),
   hubspotDealId: z.string().nullable(),
-  calculatorConfigId: z.string().uuid().nullable(),
+  calculatorConfigId: z.guid().nullable(),
   scope: documentScopeSchema,
   payload: z.unknown(),
   addendum: z.string().nullable(),
@@ -132,12 +132,12 @@ export const documentPublicSchema = z.object({
     "delete_failed"
   ]),
   hubspotNoteId: z.string().nullable(),
-  createdByUserId: z.string().uuid(),
+  createdByUserId: z.guid(),
   // Phase 8 Stage 5 — soft-delete metadata. All four fields are
   // null on alive rows. The migration's consistency CHECK enforces
   // that deletedAt + deletedByUserId move together.
   deletedAt: z.string().nullable(),
-  deletedByUserId: z.string().uuid().nullable(),
+  deletedByUserId: z.guid().nullable(),
   deletionReason: z
     .enum([
       "client_request",
@@ -185,7 +185,7 @@ export const documentPublicSchema = z.object({
     .object({
       eventType: z.string(),
       createdAt: z.string(),
-      actorUserId: z.string().uuid().nullable(),
+      actorUserId: z.guid().nullable(),
       actorDisplayName: z.string().nullable(),
       actorEmail: z.string().nullable()
     })

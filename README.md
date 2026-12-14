@@ -46,7 +46,7 @@ The calculator's math and business logic are stabilized and **must not be change
 ## Local run
 
 Requirements:
-- Node.js 20+
+- Node.js 22.12+ (`.nvmrc`; Puppeteer 26 does not run on older versions)
 - npm
 
 Commands:

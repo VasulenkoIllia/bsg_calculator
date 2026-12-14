@@ -64,7 +64,7 @@ export type ListCompaniesQuery = z.infer<typeof listCompaniesQuerySchema>;
  * silently shipping to the frontend.
  */
 export const companyPublicSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   hubspotCompanyId: z.string(),
   name: z.string(),
   companyType: z.string().nullable(),
