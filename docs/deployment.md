@@ -36,7 +36,7 @@
 - Migrations run inside the entrypoint script BEFORE the API listens; Drizzle's per-migration hash gates idempotency.
 - The container runs as the non-root `node` user and the image installs `chromium-sandbox`, but production runs Chromium **without** its sandbox. The production container is not allowed to create the namespaces the sandbox needs: a launch without the flag fails with `Failed to move to new namespace ... Operation not permitted` (checked on the production container on 2026-12-15). `docker-compose.yml` keeps Docker's default capabilities and seccomp profile (no `cap_add`, no `security_opt`), which normally forbid this, so expect the same on other Docker hosts. Production therefore sets `PUPPETEER_NO_SANDBOX=true`, which adds `--no-sandbox --disable-setuid-sandbox` to the launch flags. The app logs this as a WARN (pino level 40, message starting `[pdf] PUPPETEER_NO_SANDBOX=true`) every time it launches a browser; the browser starts lazily, so the first WARN comes with the first PDF render after a start, not at boot. In production that warning is expected. The trade-off is described in `server/modules/pdf/browser-pool.ts`. See §7 "Chromium fails to launch".
 
-> **Check against the host (2026-09).** This diagram and §3 describe the Traefik setup in the repository's `docker-compose.yml`. The production host keeps its own `docker-compose.yml`, which deploys never overwrite, and it also runs an unrelated reverse-proxy stack (see the `docker compose down` warning in §6.1). §1 and §3 may therefore not match the host; reconcile them before relying on them.
+> **Check against the host (2026-09).** This diagram and §3 describe the Traefik setup in the repository's `docker-compose.yml`. The production host keeps its own `docker-compose.yml`, which deploys never overwrite, and it also runs an unrelated reverse-proxy stack (see the `docker compose down` warning in §6.1). §1 and §3 may therefore not match the host; reconcile them before relying on them. One difference is confirmed (2026-12-15): on the host, Postgres keeps its data in the bind mount `<deploy-dir>/data/postgres`, not in the `bsg_postgres_data` named volume shown above (§6.3).
 
 ---
 
@@ -300,14 +300,18 @@ docker compose logs -f postgres     # DB
 
 ### 6.3 Database backup (`pg_dump` cron)
 
-The Postgres data lives in the `bsg_postgres_data` Docker volume — survives container recreate but **NOT** `docker volume rm`. Daily snapshots are the operator's responsibility.
+Where the data lives depends on the compose file. With the repository's `docker-compose.yml` it is the `bsg_postgres_data` named volume, which survives a container recreate but **not** `docker volume rm` or `docker compose down -v`. The production host's own compose file uses a bind mount instead, `<deploy-dir>/data/postgres`: it survives `docker volume rm` and `down -v`, but not deleting that directory (checked 2026-12-15).
 
-Sample crontab on the host:
+The repository sets up no backups; they live on the host. On a new host, add an equivalent job yourself: the line below works as a template, and `<deploy-dir>/backups/` must exist. The production host runs this root crontab entry (checked 2026-12-15):
 
 ```cron
-# Daily 03:15 — dump the bsg_calculator DB to <deploy-dir>/backups/
-15 3 * * * cd <deploy-dir> && docker compose exec -T postgres pg_dump -U bsg -Fc bsg_calculator > "backups/bsg-$(date +\%F).dump" && find backups/ -name 'bsg-*.dump' -mtime +30 -delete
+# Daily 02:50: dump the DB to <deploy-dir>/backups/, check it with pg_restore -l, keep about 14 days
+50 2 * * * cd <deploy-dir> && docker compose exec -T postgres pg_dump -U bsg -Fc bsg_calculator > backups/.tmp.dump 2>> <log-file> && docker compose exec -T postgres pg_restore -l < backups/.tmp.dump >/dev/null 2>&1 && mv backups/.tmp.dump backups/bsg-$(date +\%F).dump && find <deploy-dir>/backups -name "bsg-*.dump" -mtime +14 -delete
 ```
+
+- A dump becomes `bsg-<date>.dump` only after `pg_restore -l` can read it, and old dumps are deleted only after a successful dump. While `postgres` is stopped the job fails, leaves an empty `backups/.tmp.dump` and deletes nothing.
+- The cleanup (`-mtime +14`) removes every `bsg-*.dump` older than about two weeks, including the `bsg-predeploy-*` dumps taken before a deploy. Give a dump you want to keep a name outside that pattern, for example `prestop-<date>.dump`.
+- At 03:00 a separate host backup job archives the directory that holds `<deploy-dir>`, `backups/` included, and uploads the archive off the host, where 7 days are kept. That is how the dumps leave the host. The archive also holds the raw `data/postgres` files, copied while Postgres runs; that copy is not a valid backup, so restore from a `bsg-<date>.dump`.
 
 Restore (manually, on a fresh server):
 
@@ -396,7 +400,7 @@ Default 64MB is fine for offer + agreement renders. If you bump it, set `shm_siz
 ## 8. What's NOT in this deploy
 
 - No SMTP / email service (invites + password resets via copy-link only; see Phase 8 spec).
-- No automated backups — operator must set up the `pg_dump` cron above.
+- No backup job in the repository. Backups are set up on the host: the production host runs the nightly `pg_dump` cron and the off-host archive described in §6.3.
 - **No paging for the CRM integration.** Webhook-queue health is logged hourly (`[monday:health]`: ERROR when events have exhausted their retries, WARN when the oldest pending event is over 10 minutes old) and reported on `/ready`, but nothing notifies anyone. (CRM note write-back itself *is* in this deploy — see §9; the 2026-05 remark here that it was not yet implemented is obsolete.)
 - **TOTP 2FA (Phase 8 Stage 2):** SHIPPED end-to-end (opt-in TOTP + backup
   codes + trusted devices + super-admin force-disable; two-step login UI +
