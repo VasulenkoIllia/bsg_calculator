@@ -472,7 +472,7 @@ gitignored). Groups:
 | CRM (monday) | `CRM_PROVIDER` (set `monday` explicitly), `MONDAY_API_TOKEN`, `MONDAY_WEBHOOK_SECRET`, `MONDAY_API_BASE_URL`, `MONDAY_API_VERSION`, `MONDAY_BOARD_COMPANIES` / `_AGENTS` / `_DEALS`, `MONDAY_BACKFILL_INTERVAL_HOURS` (default 24, `0` disables), `MONDAY_BACKFILL_FIRST_DELAY_MINUTES` (default 15) |
 | CRM, legacy names (still used) | `HUBSPOT_SYNC_TTL_SECONDS` (TTL refresh, default 300), `AUTO_SYNC_TO_HUBSPOT` (auto-posts notes to the active CRM; `true` in production) |
 | HubSpot (dormant) | `HUBSPOT_API_TOKEN`, `HUBSPOT_WEBHOOK_SECRET`, `HUBSPOT_API_BASE_URL`, `HUBSPOT_AUTO_BACKFILL`, … — not required when `CRM_PROVIDER=monday` |
-| PDF | `PUPPETEER_EXECUTABLE_PATH`, `PUPPETEER_HEADLESS`, `PDF_RENDER_TIMEOUT_MS`, `PUPPETEER_RENDERS_PER_BROWSER`, `PUPPETEER_BROWSER_TTL_MS` |
+| PDF | `PUPPETEER_EXECUTABLE_PATH`, `PUPPETEER_HEADLESS`, `PDF_RENDER_TIMEOUT_MS`, `PUPPETEER_RENDERS_PER_BROWSER`, `PUPPETEER_BROWSER_TTL_MS`, `PUPPETEER_NO_SANDBOX` (code default `false`; production runs `true`, see [`deployment.md`](deployment.md) §1) |
 | Misc | `DOCUMENT_NUMBER_START`, `LOG_LEVEL`, `LOG_HTTP_REQUESTS`, `FRONTEND_ORIGIN`, `SPA_DIST_DIR` |
 
 **CRM variables (monday mode).** `CRM_PROVIDER=monday` must be set

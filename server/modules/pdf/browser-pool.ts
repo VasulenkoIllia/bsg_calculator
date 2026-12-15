@@ -46,30 +46,34 @@ async function launch(): Promise<PoolState> {
   // Puppeteer reads PUPPETEER_EXECUTABLE_PATH from env if set — we
   // forward it explicitly so the typed env loader is the SoT.
   //
-  // Sprint 7.3.E — sandbox model:
+  // Sandbox model (docs/deployment.md §1):
   //   - The Dockerfile installs `chromium-sandbox` (setuid helper)
-  //     and runs the container as the non-root `node` user. Under
-  //     that setup Chromium can engage its built-in sandbox, so
-  //     `--no-sandbox` is NOT required.
-  //   - The previous flags (`--no-sandbox`, `--disable-setuid-sandbox`)
-  //     were a workaround for running as root in containers without
-  //     userns mapping. They opened a meaningful XSS-to-RCE
-  //     amplifier — flagged by the deployment security audit.
-  //   - In dev (running outside a container as your laptop user)
-  //     Chromium's sandbox falls back gracefully — you may see a
-  //     warning in the console; it's expected.
+  //     and runs the container as the non-root `node` user, so
+  //     Chromium can use its own sandbox on a host that allows it.
+  //   - Production does not allow it: its container may not create
+  //     the namespaces the sandbox needs, so a launch without
+  //     `--no-sandbox` fails with `Failed to move to new namespace
+  //     ... Operation not permitted`. Docker's default capabilities
+  //     and seccomp profile normally forbid this, so expect the same
+  //     on other Docker hosts. Production therefore runs with
+  //     PUPPETEER_NO_SANDBOX=true, which adds `--no-sandbox
+  //     --disable-setuid-sandbox` below. The code default stays
+  //     `false` for hosts where the sandbox starts.
+  //   - Trade-off: without the sandbox, an exploit in rendered HTML
+  //     is not confined by Chromium and runs with the `node` user's
+  //     rights in the container (an XSS-to-RCE amplifier). The
+  //     rendered HTML is operator-built from our own templates, so
+  //     the surface is small; review this before any user-input HTML
+  //     path lands. The WARN below fires on every browser launch to
+  //     keep the downgrade visible; in production it is expected.
+  //   - In dev (outside a container, as your laptop user) the
+  //     sandbox usually starts with the default `false`. A host
+  //     that fails with the namespace error above needs
+  //     PUPPETEER_NO_SANDBOX=true too.
   //
   // `--disable-dev-shm-usage` stays because /dev/shm in Docker is
   // tmpfs-capped at 64MB by default and Chromium hits the limit on
   // larger PDF renders.
-  //
-  // Sprint 7.4 — PUPPETEER_NO_SANDBOX escape hatch:
-  //   If the host kernel lacks userns remapping (e.g. default
-  //   Coolify install) the setuid sandbox can't engage and
-  //   Chromium refuses to launch. Operator can opt out via
-  //   PUPPETEER_NO_SANDBOX=true to revert to the pre-7.3.E
-  //   --no-sandbox flags. We log this loudly so the security
-  //   posture downgrade is observable.
   const args = [
     "--disable-extensions",
     "--disable-default-apps",

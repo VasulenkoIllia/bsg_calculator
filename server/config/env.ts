@@ -284,15 +284,17 @@ const EnvSchema = z.object({
   PDF_RENDER_TIMEOUT_MS: z.coerce.number().int().min(1000).default(30000),
   PUPPETEER_RENDERS_PER_BROWSER: z.coerce.number().int().min(1).default(1000),
   PUPPETEER_BROWSER_TTL_MS: z.coerce.number().int().min(60000).default(86400000),
-  // Sprint 7.4 escape hatch: some Docker hosts (notably default
-  // Coolify installs without user-namespace remapping) cannot run
-  // Chromium with its setuid sandbox. Symptom: Puppeteer launch
-  // fails with `SUID sandbox helper binary was found, but is not
-  // configured correctly`. Setting this to `true` reverts to the
-  // pre-7.3.E behaviour (--no-sandbox) so PDF generation works.
-  // SECURITY: only set this when you understand the trade-off —
-  // the calculator HTML is operator-built so the XSS surface is
-  // small, but a future user-input path could amplify the risk.
+  // Chromium's sandbox. Production sets `true` (docs/deployment.md
+  // §1): its container may not create the namespaces the sandbox
+  // needs, so without the flag every launch fails with `Failed to
+  // move to new namespace ... Operation not permitted` (or `SUID
+  // sandbox helper binary was found, but is not configured
+  // correctly`). `true` adds --no-sandbox --disable-setuid-sandbox
+  // and logs a WARN on every browser launch. The default `false`
+  // keeps the sandbox, for hosts where Chromium starts with it.
+  // SECURITY: trade-off in server/modules/pdf/browser-pool.ts; the
+  // calculator HTML is operator-built so the XSS surface is small,
+  // but a future user-input path could amplify the risk.
   PUPPETEER_NO_SANDBOX: envBoolean(false),
 
   // Document numbering

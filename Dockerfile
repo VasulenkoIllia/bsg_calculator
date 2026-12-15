@@ -50,8 +50,10 @@ FROM node:22-bookworm-slim AS runtime
 # names from the Debian repo we get a stable Chromium that matches
 # the puppeteer-core version pinned in package.json.
 #
-# `chromium-sandbox` provides the setuid-sandbox helper so we can
-# run with the proper sandbox (Sprint 7.3.E: drops --no-sandbox).
+# `chromium-sandbox` provides the setuid-sandbox helper, so Chromium
+# can use its sandbox on a host that allows it. Production does not:
+# its container may not create the namespaces the sandbox needs, so
+# production runs with PUPPETEER_NO_SANDBOX=true (docs/deployment.md §1).
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       chromium \
@@ -123,10 +125,13 @@ COPY --from=spa-build /app/dist /srv/spa
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
 
-# Sprint 7.3.E: run as non-root so Chromium's setuid sandbox can
-# engage properly. The `node` user already exists in the base image
-# (uid 1000). Chown the app dir so the user can read its own files
-# without needing capabilities at runtime.
+# Run as the non-root `node` user (uid 1000, already in the base
+# image). Chromium's sandbox needs a non-root user, but that alone is
+# not enough: production still runs Chromium without its sandbox
+# (PUPPETEER_NO_SANDBOX=true, docs/deployment.md §1). Non-root still
+# matters then: the app and Chromium have no root rights in here.
+# Chown the app dir so the user can read its own files without
+# needing capabilities at runtime.
 RUN chown -R node:node /app /srv/spa
 USER node
 
